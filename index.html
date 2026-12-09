@@ -44,7 +44,7 @@
   </section>
 
   <section>
-    <h2>1. UP: 오늘의 말씀</h2>
+    <h2>1. 오늘의 말씀</h2>
     <label>본문</label><input data-k="text">
     <label>붙잡은 한 구절</label><textarea data-k="verse"></textarea>
   </section>
@@ -105,7 +105,7 @@ function save() { const o = {}; fields.forEach(f => o[f.dataset.k] = f.value); l
 const v = k => (document.querySelector(`[data-k="${k}"]`).value || '').trim();
 function toText() {
   return `**${dateStr} 교회개척을 위한 일지 (${v('type')})**
-1. UP: 오늘의 말씀 — 본문: ${v('text')} / 붙잡은 한 구절: ${v('verse')}
+1. 오늘의 말씀 — 본문: ${v('text')} / 붙잡은 한 구절: ${v('verse')}
 2. 떠오르는 한 사람 — 이니셜: ${v('p_initial')} / 영역(일터·가정): ${v('p_area')} / 그 사람을 위한 기도: ${v('p_prayer')} / 다음 걸음: ${v('p_next')}
 3. 지난 만남 돌아보기 — 누구와: ${v('m_who')} / 들은 이야기: ${v('m_heard')} / 내가 느낀 주님의 인도: ${v('m_lead')}
 4. 연결자의 기록 — 소개한 사람 / 소개할 사람: ${v('c_who')} / 그 결과: ${v('c_result')}

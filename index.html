@@ -153,7 +153,7 @@ if (!SR) {
 }
 
 // 시트로 저장 (인터넷이 없으면 이 기기에 모아 두었다가 연결되면 보냄)
-const SCRIPT_URL = '';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxHOchItPMFSyNDkk3Id-MfzVnEnb6_jnz2FWK4hsmW9BXASRenlEUSxPtilpZDyq0A/exec';
 const QKEY = 'journal-queue';
 const queue = () => JSON.parse(localStorage.getItem(QKEY) || '[]');
 function showStatus() {

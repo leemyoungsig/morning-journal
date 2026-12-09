@@ -21,6 +21,11 @@
   button { font:inherit; padding:10px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
   button.secondary { background:#fff; color:var(--accent); }
   #toast { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:6px 14px; border-radius:6px; font-size:.9rem; display:none; }
+  .field { position:relative; }
+  .field input, .field textarea { padding-right:48px; }
+  .mic { position:absolute; right:6px; top:6px; width:36px; height:36px; padding:0; border-radius:50%; background:#fff; color:var(--accent); font-size:1.1rem; line-height:1; }
+  .mic.on { background:#c0392b; border-color:#c0392b; color:#fff; animation:pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity:.6; } }
 </style>
 </head>
 <body>
@@ -67,7 +72,7 @@
     <textarea data-k="prayer" style="min-height:90px"></textarea>
   </section>
 
-  <p class="note">만남 직후에는 3번과 4번만 써도 됩니다. 작성 중인 내용은 이 기기에 자동 저장됩니다.</p>
+  <p class="note">만남 직후에는 3번과 4번만 써도 됩니다. 작성 중인 내용은 이 기기에 자동 저장됩니다.<br><span id="micnote">각 칸의 🎤를 누르고 말하면 글로 바뀌어 들어갑니다. 다시 누르면 멈춥니다.</span></p>
 </main>
 
 <div class="bar">
@@ -106,6 +111,39 @@ document.getElementById('copy').onclick = async () => {
 document.getElementById('clear').onclick = () => {
   if (confirm('작성 중인 내용을 지우고 새로 쓸까요?')) { localStorage.removeItem(KEY); fields.forEach(f => f.value = ''); }
 };
+
+// 음성 입력
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) {
+  document.getElementById('micnote').textContent = '이 브라우저는 음성 입력을 지원하지 않습니다. 휴대폰 자판의 마이크 버튼으로 말해서 입력할 수 있습니다.';
+} else {
+  let rec = null, activeBtn = null;
+  const stop = () => { if (rec) rec.stop(); };
+  fields.forEach(f => {
+    const wrap = document.createElement('div'); wrap.className = 'field';
+    f.parentNode.insertBefore(wrap, f); wrap.appendChild(f);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mic'; b.textContent = '🎤'; b.title = '말로 입력';
+    wrap.appendChild(b);
+    b.onclick = () => {
+      if (activeBtn === b) { stop(); return; }
+      stop();
+      rec = new SR(); rec.lang = 'ko-KR'; rec.continuous = true; rec.interimResults = true;
+      const base = f.value ? f.value.replace(/\s*$/, ' ') : '';
+      let finalText = '';
+      rec.onresult = e => {
+        let interim = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalText += t; else interim += t;
+        }
+        f.value = base + finalText + interim; save();
+      };
+      rec.onerror = e => { if (e.error === 'not-allowed') toast('마이크 사용을 허용해 주세요.'); };
+      rec.onend = () => { b.classList.remove('on'); if (activeBtn === b) { activeBtn = null; rec = null; } f.value = base + finalText; save(); };
+      activeBtn = b; b.classList.add('on'); rec.start();
+    };
+  });
+}
 </script>
 </body>
 </html>

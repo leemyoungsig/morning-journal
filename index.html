@@ -14,12 +14,13 @@
   section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
   h2 { font-size:1rem; margin:0 0 10px; color:var(--accent); }
   label { display:block; font-size:.9rem; color:var(--muted); margin:8px 0 2px; }
-  input, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  input, textarea, select { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; }
   textarea { min-height:60px; resize:vertical; }
   .note { font-size:.85rem; color:var(--muted); margin:16px 0; }
   .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:8px; justify-content:center; }
   button { font:inherit; padding:10px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
   button.secondary { background:#fff; color:var(--accent); }
+  #status { text-align:center; font-size:.85rem; color:var(--muted); margin-top:8px; }
   #toast { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:6px 14px; border-radius:6px; font-size:.9rem; display:none; }
   .field { position:relative; }
   .field input, .field textarea { padding-right:48px; }
@@ -32,6 +33,10 @@
 <main>
   <h1>교회개척을 위한 일지</h1>
   <div class="date" id="date"></div>
+  <section>
+    <label>기록 종류</label>
+    <select data-k="type"><option>아침 일지</option><option>만남 직후</option></select>
+  </section>
 
   <section>
     <h2>1. UP: 오늘의 말씀</h2>
@@ -72,11 +77,13 @@
     <textarea data-k="prayer" style="min-height:90px"></textarea>
   </section>
 
+  <p id="status"></p>
   <p class="note">만남 직후에는 3번과 4번만 써도 됩니다. 작성 중인 내용은 이 기기에 자동 저장됩니다.<br><span id="micnote">각 칸의 🎤를 누르고 말하면 글로 바뀌어 들어갑니다. 다시 누르면 멈춥니다.</span></p>
 </main>
 
 <div class="bar">
-  <button id="copy">복사하기</button>
+  <button id="save">저장</button>
+  <button id="copy" class="secondary">복사하기</button>
   <button id="clear" class="secondary">새로 쓰기</button>
 </div>
 <div id="toast"></div>
@@ -88,11 +95,11 @@ document.getElementById('date').textContent = dateStr;
 const KEY = 'journal-draft';
 const fields = [...document.querySelectorAll('[data-k]')];
 const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-fields.forEach(f => { f.value = saved[f.dataset.k] || ''; f.addEventListener('input', save); });
+fields.forEach(f => { if (saved[f.dataset.k] != null) f.value = saved[f.dataset.k]; f.addEventListener('input', save); });
 function save() { const o = {}; fields.forEach(f => o[f.dataset.k] = f.value); localStorage.setItem(KEY, JSON.stringify(o)); }
 const v = k => (document.querySelector(`[data-k="${k}"]`).value || '').trim();
 function toText() {
-  return `**${dateStr} 교회개척을 위한 일지**
+  return `**${dateStr} 교회개척을 위한 일지 (${v('type')})**
 1. UP: 오늘의 말씀 — 본문: ${v('text')} / 붙잡은 한 구절: ${v('verse')}
 2. 떠오르는 한 사람 — 이니셜: ${v('p_initial')} / 영역(일터·가정): ${v('p_area')} / 그 사람을 위한 기도: ${v('p_prayer')} / 다음 걸음: ${v('p_next')}
 3. 지난 만남 돌아보기 — 누구와: ${v('m_who')} / 들은 이야기: ${v('m_heard')} / 내가 느낀 주님의 인도: ${v('m_lead')}
@@ -109,7 +116,7 @@ document.getElementById('copy').onclick = async () => {
   catch { prompt('아래 내용을 복사하세요', toText()); }
 };
 document.getElementById('clear').onclick = () => {
-  if (confirm('작성 중인 내용을 지우고 새로 쓸까요?')) { localStorage.removeItem(KEY); fields.forEach(f => f.value = ''); }
+  if (confirm('작성 중인 내용을 지우고 새로 쓸까요?')) { localStorage.removeItem(KEY); fields.forEach(f => { if (f.dataset.k !== 'type') f.value = ''; }); }
 };
 
 // 음성 입력
@@ -119,7 +126,7 @@ if (!SR) {
 } else {
   let rec = null, activeBtn = null;
   const stop = () => { if (rec) rec.stop(); };
-  fields.forEach(f => {
+  fields.filter(f => f.tagName !== 'SELECT').forEach(f => {
     const wrap = document.createElement('div'); wrap.className = 'field';
     f.parentNode.insertBefore(wrap, f); wrap.appendChild(f);
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mic'; b.textContent = '🎤'; b.title = '말로 입력';
@@ -144,6 +151,44 @@ if (!SR) {
     };
   });
 }
+
+// 시트로 저장 (인터넷이 없으면 이 기기에 모아 두었다가 연결되면 보냄)
+const SCRIPT_URL = '';
+const QKEY = 'journal-queue';
+const queue = () => JSON.parse(localStorage.getItem(QKEY) || '[]');
+function showStatus() {
+  const n = queue().length;
+  document.getElementById('status').textContent = n ? `시트로 아직 보내지 않은 기록 ${n}개 (인터넷이 연결되면 자동으로 보냅니다)` : '';
+}
+async function flush() {
+  const q = queue();
+  if (!q.length || !SCRIPT_URL || !navigator.onLine) { showStatus(); return; }
+  try {
+    const r = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ entries: q }) });
+    const res = await r.json();
+    if (res.ok) {
+      const done = new Set(res.saved);
+      localStorage.setItem(QKEY, JSON.stringify(queue().filter(e => !done.has(e.id))));
+      toast('시트에 저장했습니다.');
+    }
+  } catch (e) { /* 다음에 다시 시도 */ }
+  showStatus();
+}
+document.getElementById('save').onclick = () => {
+  const o = {}; fields.forEach(f => o[f.dataset.k] = f.value.trim());
+  if (!fields.some(f => f.dataset.k !== 'type' && f.value.trim())) { toast('적은 내용이 없습니다.'); return; }
+  const d = new Date();
+  o.createdAt = d.toLocaleString('sv-SE', { timeZone:'Asia/Tokyo' }).slice(0,16);
+  o.date = o.createdAt.slice(0,10);
+  o.id = d.getTime() + '-' + Math.random().toString(36).slice(2,8);
+  localStorage.setItem(QKEY, JSON.stringify([...queue(), o]));
+  localStorage.removeItem(KEY); fields.forEach(f => { if (f.dataset.k !== 'type') f.value = ''; });
+  toast(navigator.onLine && SCRIPT_URL ? '저장 중…' : '이 기기에 보관했습니다. 연결되면 시트로 보냅니다.');
+  flush();
+};
+window.addEventListener('online', flush);
+flush();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
 </body>
 </html>

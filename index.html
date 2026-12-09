@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모닝 루틴 일지</title>
+<style>
+  :root { --ink:#222; --muted:#777; --line:#ddd; --bg:#faf9f6; --accent:#3b5b4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 80px; }
+  h1 { font-size:1.3rem; margin:0 0 4px; }
+  .date { color:var(--muted); margin-bottom:20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  h2 { font-size:1rem; margin:0 0 10px; color:var(--accent); }
+  label { display:block; font-size:.9rem; color:var(--muted); margin:8px 0 2px; }
+  input, textarea { width:100%; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  textarea { min-height:60px; resize:vertical; }
+  .note { font-size:.85rem; color:var(--muted); margin:16px 0; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:8px; justify-content:center; }
+  button { font:inherit; padding:10px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  #toast { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); background:#333; color:#fff; padding:6px 14px; border-radius:6px; font-size:.9rem; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>모닝 루틴 일지</h1>
+  <div class="date" id="date"></div>
+
+  <section>
+    <h2>1. UP: 오늘의 말씀</h2>
+    <label>본문</label><input data-k="text">
+    <label>붙잡은 한 구절</label><textarea data-k="verse"></textarea>
+  </section>
+
+  <section>
+    <h2>2. 떠오르는 한 사람</h2>
+    <label>이니셜</label><input data-k="p_initial">
+    <label>영역(일터·가정)</label><input data-k="p_area">
+    <label>그 사람을 위한 기도</label><textarea data-k="p_prayer"></textarea>
+    <label>다음 걸음(밥 한 끼, 듣기, 함께하기)</label><textarea data-k="p_next"></textarea>
+  </section>
+
+  <section>
+    <h2>3. 지난 만남 돌아보기</h2>
+    <label>누구와</label><input data-k="m_who">
+    <label>들은 이야기</label><textarea data-k="m_heard"></textarea>
+    <label>내가 느낀 주님의 인도</label><textarea data-k="m_lead"></textarea>
+  </section>
+
+  <section>
+    <h2>4. 연결자의 기록</h2>
+    <label>소개한 사람 / 소개할 사람</label><textarea data-k="c_who"></textarea>
+    <label>그 결과</label><textarea data-k="c_result"></textarea>
+  </section>
+
+  <section>
+    <h2>5. 세 축 점검</h2>
+    <label>UP(성령과의 관계)</label><textarea data-k="up"></textarea>
+    <label>IN(서로의 관계)</label><textarea data-k="in"></textarea>
+    <label>OUT(섬김)</label><textarea data-k="out"></textarea>
+  </section>
+
+  <section>
+    <h2>6. 오늘의 기도제목</h2>
+    <textarea data-k="prayer" style="min-height:90px"></textarea>
+  </section>
+
+  <p class="note">만남 직후에는 3번과 4번만 써도 됩니다. 작성 중인 내용은 이 기기에 자동 저장됩니다.</p>
+</main>
+
+<div class="bar">
+  <button id="copy">복사하기</button>
+  <button id="clear" class="secondary">새로 쓰기</button>
+</div>
+<div id="toast"></div>
+
+<script>
+const now = new Date();
+const dateStr = now.toLocaleDateString('ko-KR', { timeZone:'Asia/Tokyo', year:'numeric', month:'long', day:'numeric', weekday:'short' });
+document.getElementById('date').textContent = dateStr;
+const KEY = 'journal-draft';
+const fields = [...document.querySelectorAll('[data-k]')];
+const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+fields.forEach(f => { f.value = saved[f.dataset.k] || ''; f.addEventListener('input', save); });
+function save() { const o = {}; fields.forEach(f => o[f.dataset.k] = f.value); localStorage.setItem(KEY, JSON.stringify(o)); }
+const v = k => (document.querySelector(`[data-k="${k}"]`).value || '').trim();
+function toText() {
+  return `**${dateStr} 모닝 루틴 일지**
+1. UP: 오늘의 말씀 — 본문: ${v('text')} / 붙잡은 한 구절: ${v('verse')}
+2. 떠오르는 한 사람 — 이니셜: ${v('p_initial')} / 영역(일터·가정): ${v('p_area')} / 그 사람을 위한 기도: ${v('p_prayer')} / 다음 걸음: ${v('p_next')}
+3. 지난 만남 돌아보기 — 누구와: ${v('m_who')} / 들은 이야기: ${v('m_heard')} / 내가 느낀 주님의 인도: ${v('m_lead')}
+4. 연결자의 기록 — 소개한 사람 / 소개할 사람: ${v('c_who')} / 그 결과: ${v('c_result')}
+5. 세 축 점검
+* UP(성령과의 관계): ${v('up')}
+* IN(서로의 관계): ${v('in')}
+* OUT(섬김): ${v('out')}
+6. 오늘의 기도제목: ${v('prayer')}`;
+}
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 1800); }
+document.getElementById('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(toText()); toast('복사했습니다. 일지 스레드에 붙여 넣으세요.'); }
+  catch { prompt('아래 내용을 복사하세요', toText()); }
+};
+document.getElementById('clear').onclick = () => {
+  if (confirm('작성 중인 내용을 지우고 새로 쓸까요?')) { localStorage.removeItem(KEY); fields.forEach(f => f.value = ''); }
+};
+</script>
+</body>
+</html>

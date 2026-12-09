@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>모닝 루틴 일지</title>
+<title>교회개척을 위한 일지</title>
 <style>
   :root { --ink:#222; --muted:#777; --line:#ddd; --bg:#faf9f6; --accent:#3b5b4f; }
   * { box-sizing:border-box; }
@@ -25,7 +25,7 @@
 </head>
 <body>
 <main>
-  <h1>모닝 루틴 일지</h1>
+  <h1>교회개척을 위한 일지</h1>
   <div class="date" id="date"></div>
 
   <section>
@@ -87,7 +87,7 @@ fields.forEach(f => { f.value = saved[f.dataset.k] || ''; f.addEventListener('in
 function save() { const o = {}; fields.forEach(f => o[f.dataset.k] = f.value); localStorage.setItem(KEY, JSON.stringify(o)); }
 const v = k => (document.querySelector(`[data-k="${k}"]`).value || '').trim();
 function toText() {
-  return `**${dateStr} 모닝 루틴 일지**
+  return `**${dateStr} 교회개척을 위한 일지**
 1. UP: 오늘의 말씀 — 본문: ${v('text')} / 붙잡은 한 구절: ${v('verse')}
 2. 떠오르는 한 사람 — 이니셜: ${v('p_initial')} / 영역(일터·가정): ${v('p_area')} / 그 사람을 위한 기도: ${v('p_prayer')} / 다음 걸음: ${v('p_next')}
 3. 지난 만남 돌아보기 — 누구와: ${v('m_who')} / 들은 이야기: ${v('m_heard')} / 내가 느낀 주님의 인도: ${v('m_lead')}
